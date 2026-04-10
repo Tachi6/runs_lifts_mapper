@@ -84,3 +84,6 @@ export const obtainDuration = (coordinates, liftType) =>
 
 export const obtainTransitionTime = (liftType) =>
   LIFTS_INFO[liftType].wait + LIFTS_INFO[liftType].prepare;
+
+export const obtainElevation = (coordinates) =>
+  Math.round(Math.abs(coordinates[0][2] - coordinates.at(-1)[2]) * 100) / 100;

@@ -1,13 +1,17 @@
 import { RUNS } from './runs.js';
-import { obtainRunDistance, parseCoordinates } from './auxFunctions.js';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { obtainRunDistance, parseCoordinates, obtainElevation } from './auxFunctions.js';
 
-const runsMapper = async (resortList) => {
+export const runsMapperArray = (resortList) => {
   let runs = [];
 
   resortList.forEach((resort) => {
-    const filteredRuns = RUNS.filter((run) => run.properties.ski_area_names.includes(resort));
+    const filteredRuns = RUNS.filter((run) => {
+      if (!run.properties.ski_area_names.includes(resort)) return false;
+
+      const isDuplicated = runs.some((addedRun) => addedRun.id === run.properties.feature_id);
+
+      return !isDuplicated;
+    });
 
     const mappedRuns = filteredRuns.map((run) => {
       const coordinates = parseCoordinates(run.geometry.coordinates);
@@ -20,6 +24,7 @@ const runsMapper = async (resortList) => {
         ski_area_names: run.properties.ski_area_names,
         uses: run.properties.uses,
         length: obtainRunDistance(coordinates),
+        elevation: obtainElevation(coordinates),
         grooming: run.properties.grooming ?? 'classic',
         difficulty: run.properties.difficulty ?? 'easy',
         difficulty_convention: run.properties.difficulty_convention,
@@ -30,18 +35,5 @@ const runsMapper = async (resortList) => {
     runs = [...runs, ...mappedRuns];
   });
 
-  try {
-    const filename = 'sellaronda_runs.json';
-    const path = join(process.cwd(), filename);
-
-    const content = JSON.stringify(runs, null, 2);
-
-    await writeFile(path, content, 'utf-8');
-
-    console.log('File saved');
-  } catch (error) {
-    console.error(error.message);
-  }
+  return runs;
 };
-
-runsMapper(['Alta Badia', 'Arabba', 'Marmolada', 'Col Rodella', 'Ciampac', 'Val Gardena']);

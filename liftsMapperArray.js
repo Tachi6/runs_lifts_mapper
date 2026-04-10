@@ -6,15 +6,20 @@ import {
   obtainTransitionTime,
   parseCoordinates,
   obtainDistance,
+  obtainElevation,
 } from './auxFunctions.js';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 
-const liftsMapper = async (resortList) => {
+export const liftsMapperArray = (resortList) => {
   let lifts = [];
 
   resortList.forEach((resort) => {
-    const filteredLifts = LIFTS.filter((lift) => lift.properties.ski_area_names.includes(resort));
+    const filteredLifts = LIFTS.filter((lift) => {
+      if (!lift.properties.ski_area_names.includes(resort)) return false;
+
+      const isDuplicated = lifts.some((addedLift) => addedLift.id === lift.properties.feature_id);
+
+      return !isDuplicated;
+    });
 
     const mappedLifts = filteredLifts.map((lift) => {
       const coordinates = parseCoordinates(lift.geometry.coordinates);
@@ -28,6 +33,7 @@ const liftsMapper = async (resortList) => {
         ski_area_names: lift.properties.ski_area_names,
         lift_type: liftType,
         length: obtainDistance(coordinates),
+        elevation: obtainElevation(coordinates),
         duration: lift.properties.duration || obtainDuration(coordinates, liftType),
         transitionTime: obtainTransitionTime(liftType),
         coordinates: coordinates,
@@ -37,19 +43,5 @@ const liftsMapper = async (resortList) => {
     lifts = [...lifts, ...mappedLifts];
   });
 
-  try {
-    Math.round;
-    const filename = 'sellaronda_lifts.json';
-    const path = join(process.cwd(), filename);
-
-    const content = JSON.stringify(lifts, null, 2);
-
-    await writeFile(path, content, 'utf-8');
-
-    console.log('File saved');
-  } catch (error) {
-    console.error(error.message);
-  }
+  return lifts;
 };
-
-liftsMapper(['Alta Badia', 'Arabba', 'Marmolada', 'Col Rodella', 'Ciampac', 'Val Gardena']);

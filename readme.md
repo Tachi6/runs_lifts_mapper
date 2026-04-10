@@ -1,4 +1,3 @@
-## Execute this changing Baqueira for name of Resort to search (validate this name)
+## Execute this changing dbName, for DB name, and add linked resorts to add linked to DB or single resort to add only one (validate resort name!!!)
 
-node runsMapper.js Baqueira
-node liftsMapper.js Baqueira
+node resortMapper.js '["dbName", "resort1", "resort2", ...]'
